@@ -56,6 +56,14 @@ export interface ProducerRepository {
   timeline(): Promise<TimelineItem[]>;
 }
 
+export interface AuditFilters {
+  desde?: string;
+  hasta?: string;
+  categoria?: AuditEntry['type'];
+  usua_id?: number;
+  con_detalle?: boolean;
+}
+
 export interface AdminRepository {
   overview(): Promise<AdminOverview>;
   users(): Promise<AppUser[]>;
@@ -68,7 +76,7 @@ export interface AdminRepository {
   setUserActive(id: string, active: boolean): Promise<AppUser>;
   /** El administrador asigna una contraseña nueva y se la entrega él mismo a la persona (POST /usuarios/{id}/restablecimiento-contrasena). */
   assignPassword(id: string, newPassword: string): Promise<void>;
-  audit(): Promise<AuditEntry[]>;
+  audit(filters?: AuditFilters): Promise<AuditEntry[]>;
   farms(): Promise<Farm[]>;
   updateFarm(f: Farm): Promise<Farm>;
 }

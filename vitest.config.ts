@@ -6,6 +6,7 @@ export default defineConfig({
   define: { __APP_VERSION__: JSON.stringify('test') },
   test: {
     environment: 'jsdom',
+    env: { VITE_API_URL: '/api/v1' },
     include: ['src/**/*.test.ts'],
     restoreMocks: true,
   },

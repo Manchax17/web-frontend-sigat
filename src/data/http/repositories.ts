@@ -253,8 +253,58 @@ export function toActualizacionUsuario(i: UpdateUserInput) {
 interface ApiItemCatalogo { id: number; descripcion: string; codigo?: string | number | null; activo?: boolean }
 interface ApiMunicipio { muni_id: number; muni_descripcion: string; muni_codigo: string | null; divipola?: string | null; depa_id: number }
 
+/** `EntradaAuditoria` del backend (GET /auditoria y `recientes` de GET /admin/resumen). */
+export interface ApiEntradaAuditoria {
+  bita_id: number;
+  bita_t_registro: string;
+  usua_id: number | null;
+  usuario: string | null;
+  bita_tabla: string;
+  bita_registro: string;
+  bita_accion: 'INSERT' | 'UPDATE' | 'DELETE' | 'ACCESO' | 'SYNC';
+  categoria: AuditEntry['type'];
+  resumen: string;
+  detalle: Record<string, unknown> | null;
+}
+
+/** `ResumenAdministracion` del backend (GET /admin/resumen). */
+export interface ApiResumenAdministracion {
+  usuarios_activos: number;
+  roles: number;
+  trampas: number;
+  predios: number;
+  sistema: { etiqueta: string; valor: string; tono: 'ok' | 'warn' }[];
+  recientes: ApiEntradaAuditoria[];
+  pendientes: { titulo: string; nota: string; destacado?: boolean }[];
+}
+
+export function toAuditEntry(e: ApiEntradaAuditoria): AuditEntry {
+  return {
+    at: e.bita_t_registro,
+    user: e.usuario ?? 'Sistema',
+    action: e.resumen,
+    entity: `${e.bita_tabla} #${e.bita_registro}`,
+    type: e.categoria,
+  };
+}
+
+export function toAdminOverview(r: ApiResumenAdministracion): AdminOverview {
+  return {
+    activeUsers: r.usuarios_activos,
+    roles: r.roles,
+    traps: r.trampas,
+    farms: r.predios,
+    system: (r.sistema ?? []).map(s => ({ label: s.etiqueta, value: s.valor, tone: s.tono })),
+    recent: (r.recientes ?? []).map(e => ({
+      text: e.resumen,
+      meta: `${e.usuario ?? 'Sistema'} · ${e.categoria} · ${e.bita_t_registro}`,
+    })),
+    pending: (r.pendientes ?? []).map(p => ({ title: p.titulo, note: p.nota, highlight: p.destacado })),
+  };
+}
+
 export const httpAdmin: AdminRepository = {
-  overview: () => http.get<AdminOverview>(API.admin.overview),
+  overview: async () => toAdminOverview(await http.get<ApiResumenAdministracion>(API.admin.overview)),
   users: async () => (await todas<ApiUsuarioAdmin>(API.users)).map(toAppUser),
   user: async id => toAppUser(await http.get<ApiUsuarioAdmin>(API.user(id))),
   async userFormOptions() {
@@ -280,7 +330,7 @@ export const httpAdmin: AdminRepository = {
   assignPassword: async (id, newPassword) => {
     await http.post(API.userPasswordReset(id), { nueva_contrasena: newPassword, exigir_cambio: true });
   },
-  audit: () => http.get<AuditEntry[]>(API.admin.audit),
+  audit: async filters => (await todas<ApiEntradaAuditoria>(API.admin.audit, filters ? { ...filters } : {})).map(toAuditEntry),
   farms: () => http.get<Farm[]>(API.farms),
   updateFarm: f => http.patch<Farm>(API.farmById(f.id), f),
 };
