@@ -61,7 +61,6 @@ export interface AuditFilters {
   hasta?: string;
   categoria?: AuditEntry['type'];
   usua_id?: number;
-  con_detalle?: boolean;
 }
 
 export interface AdminRepository {
