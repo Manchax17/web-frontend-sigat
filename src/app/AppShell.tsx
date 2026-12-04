@@ -12,7 +12,8 @@ import { ActiveLotPicker } from './activeLot';
 import isotipo from '@/assets/brand/sigat-isotipo.svg';
 
 type Item = { to: string; label: string; icon: LucideIcon };
-const MENU: Record<string, Item[]> = {
+// eslint-disable-next-line react/only-export-components
+export const MENU: Record<string, Item[]> = {
   AGRONOMO: [
     { to: '/agronomo/inicio', label: 'Inicio', icon: Home }, { to: '/agronomo/mapa', label: 'Mapa', icon: Map }, { to: '/agronomo/lote', label: 'Lote', icon: Leaf },
     { to: '/agronomo/trampas', label: 'Trampas', icon: MapPin }, { to: '/agronomo/historial', label: 'Historial', icon: History }, { to: '/agronomo/revisiones', label: 'Revisiones', icon: ClipboardCheck },
