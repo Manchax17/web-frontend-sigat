@@ -13,6 +13,7 @@ export interface SessionUser {
   roleLabel: string;
   email: string;
   farmLabel?: string; // productor: "Productora · <predio> · durazno"
+  mustChangePassword?: boolean;
 }
 
 export interface Farm { id: string; name: string; extensionHa: number | null; lotCount: number | null; code?: string | null; municipality?: string | null; department?: string | null; responsible?: string | null }

@@ -60,6 +60,7 @@ export function toSessionUser(u: ApiUsuarioSesion): SessionUser {
     roleLabel: r.label,
     email: u.correo ?? u.usuario,
     farmLabel: u.predio_etiqueta ? `${r.label} · ${u.predio_etiqueta}` : undefined,
+    mustChangePassword: u.requiere_cambio_contrasena,
   };
 }
 
