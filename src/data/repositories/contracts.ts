@@ -94,6 +94,8 @@ export interface ProgramRepository {
 
 export interface NotificationRepository {
   list(): Promise<AppNotification[]>;
+  /** No leídas según el servidor (GET /yo/notificaciones/conteo), no un recuento local. */
+  count(): Promise<number>;
   markRead(id: string): Promise<void>;
   markAllRead(): Promise<void>;
 }

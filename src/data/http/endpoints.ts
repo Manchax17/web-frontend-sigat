@@ -67,6 +67,7 @@ export const API = {
   catalogs: '/catalogos',
   catalogItems: (code: string) => `/catalogos/${e(code)}`,
   notifications: '/yo/notificaciones',
+  notificationsCount: '/yo/notificaciones/conteo',            // GET → {no_leidas}
   notificationsRead: '/yo/notificaciones/leidas',              // POST → todos leídos
   notificationRead: (id: string) => `/yo/notificaciones/${e(id)}/leida`,
 } as const;

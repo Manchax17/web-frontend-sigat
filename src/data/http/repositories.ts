@@ -388,6 +388,7 @@ export const toAppNotification = (n: ApiNotificacion): AppNotification => ({
 export const httpNotifications: NotificationRepository = {
   // Los 50 más recientes (primera página): es lo que cabe en el panel de la campana.
   list: async () => ((await http.get<ApiPagina<ApiNotificacion>>(API.notifications))?.items ?? []).map(toAppNotification),
+  count: async () => (await http.get<{ no_leidas: number }>(API.notificationsCount))?.no_leidas ?? 0,
   markRead: async id => { await http.post(API.notificationRead(id)); },
   markAllRead: async () => { await http.post(API.notificationsRead); },
 };
