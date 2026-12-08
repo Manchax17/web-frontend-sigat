@@ -19,6 +19,8 @@ export const API = {
     me: '/auth/sesion',                                     // GET → UsuarioSesion
     refresh: '/auth/refresco',                              // POST {} → nuevo token (lee la cookie HttpOnly)
     passwordReset: '/auth/recuperacion',                    // POST {identificador} → 202
+    changePassword: '/auth/contrasena',                     // POST {actual, nueva} → 204 (mínimo 10 caracteres)
+    profile: '/yo/perfil',                                  // GET → PerfilPropio de la cuenta
     home: '/yo/inicio',                                     // GET → {datos_al, …}
   },
   farm: '/yo/predios',                                      // GET predios a los que tengo acceso

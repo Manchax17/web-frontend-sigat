@@ -16,6 +16,17 @@ export interface SessionUser {
   mustChangePassword?: boolean;
 }
 
+/** `PerfilPropio` de GET /yo/perfil: la cuenta completa, no solo lo que trae la sesión. */
+export interface OwnProfile {
+  name: string;
+  username: string;
+  email: string | null;
+  phone: string | null;
+  roleLabel: string;
+  photoUrl: string | null;
+  updatedAt: string | null;
+}
+
 export interface Farm { id: string; name: string; extensionHa: number | null; lotCount: number | null; code?: string | null; municipality?: string | null; department?: string | null; responsible?: string | null }
 
 export type LotCoverage = 'completo' | 'parcial' | 'sin_visitar';

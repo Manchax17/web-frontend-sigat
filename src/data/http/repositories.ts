@@ -17,7 +17,7 @@ import type {
 } from '../repositories/contracts';
 import type {
   SessionUser, Role, UserRole, NewUserInput, UpdateUserInput, Farm, Lot, LotControl, Trap, FieldRecord, ActivityItem, HistoryEntry, Planning, Recipient, Application, Harvest, LotStatusSummary,
-  AppNotification, ProducerCropLot, AppUser, Option, DeletePreview, DeleteResult, AuditEntry, AdminOverview, InspectionProgram, CatalogCard, TimelineItem,
+  AppNotification, ProducerCropLot, AppUser, Option, DeletePreview, DeleteResult, AuditEntry, AdminOverview, InspectionProgram, CatalogCard, TimelineItem, OwnProfile,
 } from '../models/types';
 import { env } from '@/config/env';
 import { http, tokenStore, deviceStore, ApiError } from './client';
@@ -64,6 +64,25 @@ export function toSessionUser(u: ApiUsuarioSesion): SessionUser {
   };
 }
 
+/** `PerfilPropio` de GET /yo/perfil: la cuenta completa, con nombres de la BD. */
+interface ApiPerfilPropio {
+  usua_id: number; nombre: string; usuario: string; correo: string | null; telefono: string | null;
+  rol: string; rol_descripcion: string; foto_arch_id: string | null; foto_url: string | null; actualizado_en: string | null;
+}
+
+/** Traduce el perfil del backend al modelo de la pantalla. */
+export function toOwnProfile(p: ApiPerfilPropio): OwnProfile {
+  return {
+    name: p.nombre,
+    username: p.usuario,
+    email: p.correo,
+    phone: p.telefono,
+    roleLabel: p.rol_descripcion,
+    photoUrl: p.foto_url,
+    updatedAt: p.actualizado_en,
+  };
+}
+
 export const httpAuth: AuthRepository = {
   async login(identifier, password, remember = false) {
     const disp = deviceStore.get();
@@ -92,6 +111,10 @@ export const httpAuth: AuthRepository = {
   },
   async requestPasswordReset(identifier) {
     await http.post(API.auth.passwordReset, { identificador: identifier.trim() }, { auth: false });
+  },
+  profile: async () => toOwnProfile(await http.get<ApiPerfilPropio>(API.auth.profile)),
+  async changePassword(actual, nueva) {
+    await http.post(API.auth.changePassword, { actual, nueva });
   },
   async dataAsOf() {
     const r = await http.get<{ datos_al: string }>(API.auth.home);

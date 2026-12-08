@@ -4,7 +4,7 @@
  */
 import type {
   SessionUser, Farm, Lot, LotControl, Trap, FieldRecord, ReviewAction, ActivityItem, HistoryEntry, Planning, NewPlanningInput, Recipient,
-  Application, Harvest, LotStatusSummary, AppNotification, ProducerCropLot, AppUser, NewUserInput, UpdateUserInput, UserFormOptions, DeletePreview, DeleteResult, AuditEntry, AdminOverview, InspectionProgram, TrapInput, LotInput, CatalogCard, TimelineItem,
+  Application, Harvest, LotStatusSummary, AppNotification, ProducerCropLot, AppUser, NewUserInput, UpdateUserInput, UserFormOptions, DeletePreview, DeleteResult, AuditEntry, AdminOverview, InspectionProgram, TrapInput, LotInput, CatalogCard, TimelineItem, OwnProfile,
 } from '../models/types';
 
 export interface AuthRepository {
@@ -13,6 +13,10 @@ export interface AuthRepository {
   current(): Promise<SessionUser | null>;
   /** Solicitud de restablecimiento: el administrador asigna la nueva clave. Responde igual exista o no la cuenta. */
   requestPasswordReset(identifier: string): Promise<void>;
+  /** Datos de la propia cuenta (GET /yo/perfil), más completos que la sesión. */
+  profile(): Promise<OwnProfile>;
+  /** Cambio de la propia contraseña (POST /auth/contrasena); el backend exige mínimo 10 caracteres. */
+  changePassword(currentPassword: string, newPassword: string): Promise<void>;
   dataAsOf(): Promise<string>;                                    // fecha ISO de los datos más recientes recibidos
 }
 
