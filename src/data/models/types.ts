@@ -123,16 +123,31 @@ export interface AppUser {
   username: string; role: UserRole; access: string; active: boolean; note?: string;
   /** La persona debe cambiar su contraseña al entrar (contraseña temporal o asignada por el administrador). */
   mustChangePassword?: boolean; lastAccess?: string | null;
-  /** Centro de acopio (técnico y administrador) y municipio (productor): filas que exige la BD por rol. */
-  centerId?: string; municipalityId?: string;
+  /** Centro de acopio (técnico y administrador), código de técnico (8 dígitos) y municipio (productor): filas que exige la BD por rol. */
+  centerId?: string; municipalityId?: string; technicianCode?: string; farmCount?: number;
 }
 export interface NewUserInput {
   cedula: string; firstName: string; lastName: string; email: string; phone?: string; address?: string;
   /** Contraseña temporal. Vacía = la cuenta queda sin contraseña hasta que el administrador le asigne una. */
-  username: string; password: string; role: UserRole; centerId?: string; municipalityId?: string;
+  username: string; password: string; role: UserRole; centerId?: string; municipalityId?: string; technicianCode?: string;
 }
 /** Edición (PATCH): solo viajan los campos que cambian. */
 export type UpdateUserInput = Partial<Omit<NewUserInput, 'password'>>;
+/** Asignación de predio a usuario (`AsignacionPredio` del backend). */
+export interface UserFarmAssignment {
+  id: string;
+  userId: string;
+  farmId: string;
+  farmName: string;
+  from: string;
+  to: string | null;
+  assignedBy: string | null;
+}
+export interface NewFarmAssignmentInput {
+  farmId: string;
+  from: string;
+  to?: string | null;
+}
 export interface Option { id: string; label: string }
 export interface UserFormOptions { centers: Option[]; municipalities: Option[] }
 /** Antes de eliminar: la BD decide si borra (sin actividad) o da de baja (con actividad). */

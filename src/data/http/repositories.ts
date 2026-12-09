@@ -16,7 +16,7 @@ import type {
   AuthRepository, LotRepository, ReviewRepository, PlanningRepository, ProducerRepository, AdminRepository, ProgramRepository, NotificationRepository,
 } from '../repositories/contracts';
 import type {
-  SessionUser, Role, UserRole, NewUserInput, UpdateUserInput, Farm, Lot, LotControl, Trap, FieldRecord, ActivityItem, HistoryEntry, Planning, Recipient, Application, Harvest, LotStatusSummary,
+  SessionUser, Role, UserRole, NewUserInput, UpdateUserInput, UserFarmAssignment, NewFarmAssignmentInput, Farm, Lot, LotControl, Trap, FieldRecord, ActivityItem, HistoryEntry, Planning, Recipient, Application, Harvest, LotStatusSummary,
   AppNotification, ProducerCropLot, AppUser, Option, DeletePreview, DeleteResult, AuditEntry, AdminOverview, InspectionProgram, CatalogCard, TimelineItem,
 } from '../models/types';
 import { env } from '@/config/env';
@@ -197,7 +197,7 @@ interface ApiUsuarioAdmin {
   usua_id: number; pers_cc: number; nombre: string; apellido: string; nombre_completo: string; iniciales: string;
   correo: string | null; telefono: string | null; direccion: string | null; usuario: string;
   rol: ApiRol; rol_descripcion: string; acceso: 'solo_movil' | 'web_y_movil'; activo: boolean; proveedor: 'local' | 'externo';
-  ultimo_acceso: string | null; requiere_cambio_contrasena: boolean; cent_id?: number | null; muni_id?: number | null; predios?: number;
+  ultimo_acceso: string | null; requiere_cambio_contrasena: boolean; cent_id?: number | null; muni_id?: number | null; tecn_codigo?: string | null; predios?: number;
 }
 const ROL_A_PANTALLA: Record<ApiRol, UserRole> = {
   ADMINISTRADOR: 'Administrador', AGRONOMO_SUPERVISOR: 'Agrónomo', TECNICO: 'Técnico', PRODUCTOR: 'Productor',
@@ -216,20 +216,25 @@ export function toAppUser(u: ApiUsuarioAdmin): AppUser {
     note: u.proveedor === 'externo' ? 'Cuenta institucional' : u.requiere_cambio_contrasena ? 'Debe cambiar la contraseña' : undefined,
     mustChangePassword: u.requiere_cambio_contrasena, lastAccess: u.ultimo_acceso,
     centerId: u.cent_id != null ? String(u.cent_id) : undefined, municipalityId: u.muni_id != null ? String(u.muni_id) : undefined,
+    technicianCode: u.tecn_codigo ?? undefined, farmCount: u.predios,
   };
 }
 
 const vacioANull = (v?: string) => (v?.trim() ? v.trim() : null);
 const idONull = (v?: string) => (v ? Number(v) : null);
 
-/** `NuevoUsuario`. Técnico y administrador llevan centro de acopio; productor, municipio. */
+/** `NuevoUsuario`. Técnico y administrador llevan centro de acopio (técnico además `tecn_codigo`); productor, municipio. */
 export function toNuevoUsuario(i: NewUserInput) {
   const rol = PANTALLA_A_ROL[i.role];
   return {
     pers_cc: Number(i.cedula), nombre: i.firstName.trim(), apellido: i.lastName.trim(), correo: vacioANull(i.email),
     telefono: vacioANull(i.phone), direccion: vacioANull(i.address), usuario: i.username.trim(), rol,
     contrasena_temporal: i.password ? i.password : null,
-    datos_rol: { cent_id: rol === 'TECNICO' || rol === 'ADMINISTRADOR' ? idONull(i.centerId) : null, muni_id: rol === 'PRODUCTOR' ? idONull(i.municipalityId) : null },
+    datos_rol: {
+      cent_id: rol === 'TECNICO' || rol === 'ADMINISTRADOR' ? idONull(i.centerId) : null,
+      muni_id: rol === 'PRODUCTOR' ? idONull(i.municipalityId) : null,
+      tecn_codigo: rol === 'TECNICO' ? vacioANull(i.technicianCode) : null,
+    },
   };
 }
 
@@ -244,11 +249,54 @@ export function toActualizacionUsuario(i: UpdateUserInput) {
   if (i.address !== undefined) c.direccion = vacioANull(i.address);
   if (i.username !== undefined) c.usuario = i.username.trim();
   if (i.role !== undefined) c.rol = PANTALLA_A_ROL[i.role];
-  if (i.role !== undefined || i.centerId !== undefined || i.municipalityId !== undefined) {
-    c.datos_rol = { cent_id: idONull(i.centerId), muni_id: idONull(i.municipalityId) };
+  if (i.role !== undefined || i.centerId !== undefined || i.municipalityId !== undefined || i.technicianCode !== undefined) {
+    c.datos_rol = {
+      cent_id: idONull(i.centerId),
+      muni_id: idONull(i.municipalityId),
+      tecn_codigo: vacioANull(i.technicianCode),
+    };
   }
   return c;
 }
+
+/** `AsignacionPredio` de GET/POST `/usuarios/{usua_id}/predios`. */
+interface ApiAsignacionPredio {
+  usup_id: number; usua_id: number; pred_id: number; pred_nombre: string;
+  desde: string; hasta: string | null; asignado_por: number | null;
+}
+export const toFarmAssignment = (a: ApiAsignacionPredio): UserFarmAssignment => ({
+  id: String(a.usup_id),
+  userId: String(a.usua_id),
+  farmId: String(a.pred_id),
+  farmName: a.pred_nombre,
+  from: a.desde,
+  to: a.hasta,
+  assignedBy: a.asignado_por != null ? String(a.asignado_por) : null,
+});
+export const toNuevaAsignacionPredio = (i: NewFarmAssignmentInput) => ({
+  pred_id: Number(i.farmId),
+  desde: i.from,
+  hasta: vacioANull(i.to ?? undefined),
+});
+
+/** `Predio` de GET `/predios`. */
+interface ApiPredio {
+  pred_id: number; pred_nombre: string; pred_codigo: string | null; pred_area: string | number | null;
+  total_lotes: number | null; municipio: string | null; departamento: string | null; responsable_tecnico: string | null;
+}
+export const toAdminFarm = (p: ApiPredio): Farm => {
+  const area = p.pred_area != null && p.pred_area !== '' ? Number(p.pred_area) : null;
+  return {
+    id: String(p.pred_id),
+    name: p.pred_nombre,
+    extensionHa: area !== null && Number.isFinite(area) ? area : null,
+    lotCount: p.total_lotes ?? null,
+    code: p.pred_codigo,
+    municipality: p.municipio,
+    department: p.departamento,
+    responsible: p.responsable_tecnico,
+  };
+};
 
 interface ApiItemCatalogo { id: number; descripcion: string; codigo?: string | number | null; activo?: boolean }
 interface ApiMunicipio { muni_id: number; muni_descripcion: string; muni_codigo: string | null; divipola?: string | null; depa_id: number }
@@ -280,8 +328,11 @@ export const httpAdmin: AdminRepository = {
   assignPassword: async (id, newPassword) => {
     await http.post(API.userPasswordReset(id), { nueva_contrasena: newPassword, exigir_cambio: true });
   },
+  userFarms: async id => (await http.get<ApiAsignacionPredio[]>(API.userFarms(id))).map(toFarmAssignment),
+  assignUserFarm: async (id, input) => toFarmAssignment(await http.post<ApiAsignacionPredio>(API.userFarms(id), toNuevaAsignacionPredio(input))),
+  revokeUserFarm: async (id, assignmentId) => { await http.delete(API.userFarm(id, assignmentId)); },
   audit: () => http.get<AuditEntry[]>(API.admin.audit),
-  farms: () => http.get<Farm[]>(API.farms),
+  farms: async () => (await http.get<ApiPredio[]>(API.farms)).map(toAdminFarm),
   updateFarm: f => http.patch<Farm>(API.farmById(f.id), f),
 };
 

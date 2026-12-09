@@ -58,6 +58,8 @@ export const API = {
   userDeletion: (id: string) => `/usuarios/${e(id)}/eliminacion`,
   userStatus: (id: string) => `/usuarios/${e(id)}/activacion`,
   userPasswordReset: (id: string) => `/usuarios/${e(id)}/restablecimiento-contrasena`,
+  userFarms: (id: string) => `/usuarios/${e(id)}/predios`,
+  userFarm: (id: string, usupId: string) => `/usuarios/${e(id)}/predios/${e(usupId)}`,
   centers: '/catalogos/centro_acopio',
   municipalities: '/geografia/municipios',
   program: (farmId: string) => `/predios/${e(farmId)}/programa`,

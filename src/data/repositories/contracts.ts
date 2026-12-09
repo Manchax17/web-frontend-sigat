@@ -4,7 +4,7 @@
  */
 import type {
   SessionUser, Farm, Lot, LotControl, Trap, FieldRecord, ReviewAction, ActivityItem, HistoryEntry, Planning, NewPlanningInput, Recipient,
-  Application, Harvest, LotStatusSummary, AppNotification, ProducerCropLot, AppUser, NewUserInput, UpdateUserInput, UserFormOptions, DeletePreview, DeleteResult, AuditEntry, AdminOverview, InspectionProgram, TrapInput, LotInput, CatalogCard, TimelineItem,
+  Application, Harvest, LotStatusSummary, AppNotification, ProducerCropLot, AppUser, NewUserInput, UpdateUserInput, UserFormOptions, UserFarmAssignment, NewFarmAssignmentInput, DeletePreview, DeleteResult, AuditEntry, AdminOverview, InspectionProgram, TrapInput, LotInput, CatalogCard, TimelineItem,
 } from '../models/types';
 
 export interface AuthRepository {
@@ -68,6 +68,12 @@ export interface AdminRepository {
   setUserActive(id: string, active: boolean): Promise<AppUser>;
   /** El administrador asigna una contraseña nueva y se la entrega él mismo a la persona (POST /usuarios/{id}/restablecimiento-contrasena). */
   assignPassword(id: string, newPassword: string): Promise<void>;
+  /** Predios asignados al usuario (`GET /usuarios/{id}/predios`). */
+  userFarms(id: string): Promise<UserFarmAssignment[]>;
+  /** Asigna un predio al usuario (`POST /usuarios/{id}/predios`). */
+  assignUserFarm(id: string, input: NewFarmAssignmentInput): Promise<UserFarmAssignment>;
+  /** Revoca una asignación de predio (`DELETE /usuarios/{id}/predios/{usup_id}`). */
+  revokeUserFarm(id: string, assignmentId: string): Promise<void>;
   audit(): Promise<AuditEntry[]>;
   farms(): Promise<Farm[]>;
   updateFarm(f: Farm): Promise<Farm>;
